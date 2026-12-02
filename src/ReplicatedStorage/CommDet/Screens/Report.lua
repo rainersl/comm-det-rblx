@@ -2,6 +2,8 @@
 -- Sending evidence to the right institution is what makes change happen (README: SDG 16.6).
 local Report = {}
 
+-- Case 01 key evidence (a case can give its own list as Case.reportKey:
+-- { { id = "clueId", label = "...", any = { "other", "clue ids", "that also count" } }, ... })
 local KEY = {
 	{ id = "c_source", label = "Where the pollution comes from" },
 	{ id = "c_upstream", label = "Proof it isn't natural" },
@@ -9,7 +11,7 @@ local KEY = {
 	{ id = "c_hidden", label = "The hidden lab result" },
 	{ id = "c_conflict", label = "Who profited from the permit" },
 	{ id = "c_fast", label = "How the permit was rushed" },
-	{ id = "c_rash", label = "Harm to people" },
+	{ id = "c_rash", label = "Harm to people", any = { "c_rash", "c_beach" } },
 	{ id = "c_zero", label = "The plant's green claims" },
 }
 
@@ -17,9 +19,11 @@ function Report.build(app, root)
 	local UI = app.UI
 	local C, F = UI.C, UI.F
 	local case, state = app.case, app.state
+	local key = type(case.reportKey) == "table" and case.reportKey or KEY
+	local time = type(case.time) == "table" and case.time or {}
 
 	local _, hs = UI.paper(root, { pos = UDim2.fromOffset(24, 14), size = UDim2.fromOffset(600, 44), rot = -0.5, color = C.paperWhite, age = false })
-	UI.text({ Text = "FRIDAY, 9:00 · SEND YOUR REPORT", FontFace = F.type, TextSize = 19, Position = UDim2.fromOffset(16, 0),
+	UI.text({ Text = time.reportHeader or "FRIDAY, 9:00. SEND YOUR REPORT", FontFace = F.type, TextSize = 19, Position = UDim2.fromOffset(16, 0),
 		Size = UDim2.new(1, -32, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, Parent = hs })
 
 	-- Evidence checklist
@@ -28,19 +32,21 @@ function Report.build(app, root)
 	local col = UI.frame({ BackgroundTransparency = 1, Position = UDim2.fromOffset(18, 44), Size = UDim2.new(1, -36, 1, -110), Parent = ev })
 	UI.list(nil, 4).Parent = col
 	local have = 0
-	for i, k in KEY do
-		local ok = state:has(k.id)
-		if k.id == "c_rash" then ok = state:hasAny({ "c_rash", "c_beach" }) end
+	local rowH = math.min(40, math.floor(340 / math.max(#key, 1)) - 4)
+	for i, k in key do
+		local ok = k.any and state:hasAny(k.any) or state:has(k.id)
 		if ok then have += 1 end
-		local row = UI.frame({ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 40), LayoutOrder = i, Parent = col })
+		local row = UI.frame({ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, rowH), LayoutOrder = i, Parent = col })
 		UI.text({ Text = ok and "✓" or "x", FontFace = F.handBold, TextSize = 22, TextColor3 = ok and C.green or C.red, Size = UDim2.fromOffset(24, 40),
 			TextYAlignment = Enum.TextYAlignment.Center, Parent = row })
 		UI.text({ Text = k.label, FontFace = F.serif, TextSize = 15, TextColor3 = ok and C.ink or C.inkFaint, Position = UDim2.fromOffset(30, 2), Size = UDim2.new(1, -30, 0, 18), Parent = row })
-		UI.text({ Text = ok and case.clues[k.id].title or "not found", FontFace = F.hand, TextSize = 13, TextColor3 = ok and C.blue or C.inkFaint,
+		local clue = case.clues[k.id]
+		UI.text({ Text = ok and clue and clue.title or (ok and "found" or "not found"), FontFace = F.hand, TextSize = 13, TextColor3 = ok and C.blue or C.inkFaint,
 			Position = UDim2.fromOffset(30, 20), Size = UDim2.new(1, -30, 0, 18), TextTruncate = Enum.TextTruncate.AtEnd, Parent = row })
 	end
-	UI.text({ Text = ("%d of %d. Missing evidence will make the hearing harder."):format(have, #KEY), FontFace = F.hand, TextSize = 16,
-		TextColor3 = have >= 6 and C.green or C.red, Position = UDim2.new(0, 18, 1, -56), Size = UDim2.new(1, -36, 0, 40), Parent = ev })
+	local enough = case.reportEnough or math.ceil(#key * 0.75)
+	UI.text({ Text = ("%d of %d. Missing evidence will make the hearing harder."):format(have, #key), FontFace = F.hand, TextSize = 16,
+		TextColor3 = have >= enough and C.green or C.red, Position = UDim2.new(0, 18, 1, -56), Size = UDim2.new(1, -36, 0, 40), Parent = ev })
 
 	-- Institutions
 	UI.text({ Text = "WHO RECEIVES YOUR EVIDENCE?", FontFace = F.type, TextSize = 16, TextColor3 = C.paper, Position = UDim2.fromOffset(448, 72), Size = UDim2.fromOffset(480, 22), Parent = root })

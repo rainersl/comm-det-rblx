@@ -18,5 +18,12 @@ local Config = require(root:WaitForChild("Config"))
 local App = require(root:WaitForChild("App"))
 
 local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
-local app = App.new(playerGui, root.Cases.MurkyWater)
-app:go(Config.DEBUG_START or "Title")
+-- The app starts on the Title screen; the player picks a case on CaseSelect.
+-- (App.new also starts loading saved progress in the background.)
+local app = App.new(playerGui)
+local first = Config.DEBUG_START or "Title"
+if first ~= "Title" and first ~= "CaseSelect" and app.caseModule then
+	-- development shortcut straight into a case screen
+	app:startCase(app.caseModule.Name)
+end
+app:go(first)

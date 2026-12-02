@@ -14,6 +14,19 @@ Case.town = "Vecupe"
 Case.river = "Dzirnupe"
 Case.question = "Why are the fish dying in the Dzirnupe?"
 
+-- Case-select card, clock, field-work counter and map help (Contract 1)
+Case.minutes = 30
+Case.blurb = "Dead fish in the Dzirnupe, a plant that says it is clean, and a council vote on Friday. Find out what really goes into the river."
+Case.time = {
+	days = 3,
+	slots = { "Morning", "Afternoon", "Evening", "Night" },
+	dayNames = { "Tuesday", "Wednesday", "Thursday" },
+	deadline = "Council hearing: Friday, 10:00",
+	timeUpToast = "Friday, 9:00. The hearing starts in one hour.",
+}
+Case.kits = { count = 4, label = "TEST KITS" }
+Case.mapNote = "Tap a place to visit it, or a blue dot on the river to test the water. Most actions take one part of the day. Some places close in the evening."
+
 ------------------------------------------------------------------------
 -- UN Sustainable Development Goals used in this case (official target wording)
 ------------------------------------------------------------------------
@@ -185,6 +198,16 @@ Case.clues = {
 		note = "Lapsa says the plant asked for speed. The rules don't allow skipping the review.", link = { "arturs", "E4" } },
 	c_bribe = { kind = "problem", sdg = { "16.5" }, title = "Bribe offered to the Bureau",
 		note = "€2,000 'consulting' if we slow down. Saved as evidence.", link = { "E8", "edgars" } },
+
+	-- Contradictions (final version): every witness hides something
+	c_guide = { kind = "fact", sdg = { "12.6" }, title = "Jānis helped choose the pipe site",
+		note = "The Green Report thanks 'fisherman J. Ozols' for his help. Jānis never mentioned that.", link = { "E3", "janis" } },
+	c_valve = { kind = "problem", sdg = { "6.3" }, title = "A second valve marked 'night'",
+		note = "Jānis saw the pipe plans: a small, low valve with 'night' written next to it. The pipe may have been built for night discharges.", link = { "janis", "edgars" } },
+	c_no_sign = { kind = "problem", sdg = { "3.9" }, title = "Kids still swim, nobody warned them",
+		note = "Ieva's children swim every day. No sign at the beach, no word from the council.", link = { "ieva", "E2" } },
+	c_no_night = { kind = "problem", sdg = { "6.3", "16.6" }, title = "The lab never gets night samples",
+		note = "Anna: the plant brings the samples itself, always in daylight. Nobody independent tests at night.", link = { "E5", "anna" } },
 }
 
 Case.decoys = {
@@ -203,7 +226,7 @@ Case.evidence = {
 	{
 		id = "E1", kind = "news", label = "Vecupes Ziņas", short = "News",
 		board = { x = 22, y = 74, w = 150, h = 112, rot = -3 },
-		masthead = "VECUPE NEWS · Tuesday, 20 October",
+		masthead = "VECUPE NEWS, Tuesday, 20 October",
 		headline = "Dead fish in the Dzirnupe again",
 		paragraphs = {
 			{ "Residents found hundreds of dead roach and perch below the town on Monday morning — ", { "the third time this week", clue = "c_third" }, "." },
@@ -232,6 +255,7 @@ Case.evidence = {
 			{ "Our products are ", { "100% eco-friendly", clue = "c_eco" }, " and made with love for Latvian soil." },
 			{ "Thanks to our filters, ", { "all wastewater is treated", clue = "c_treated" }, " before it leaves the site." },
 			{ "We are proud to ", { "employ 140 people from Vecupe", decoy = "d_jobs" }, " and to sponsor the ", { "Autumn Festival", decoy = "d_festival" }, "." },
+			{ "Our outflow was placed with the help of local river expert ", { "fisherman J. Ozols", clue = "c_guide" }, ", who knows every bend of the Dzirnupe." },
 		},
 	},
 	{
@@ -312,6 +336,19 @@ Case.witnesses = {
 			{ ask = "Could it be the warm weather?", lines = {
 				"Warm weather? Above the plant the water is fine. Go and test it yourself.",
 			} },
+			{ ask = "Have you ever worked for the plant?", claim = {
+				text = "For those people? Never. I've had nothing to do with that plant. Not a cent, not a handshake.",
+				accepts = { "c_guide" },
+				success = {
+					{ who = "narr", text = "I read him the line from their Green Report. He put the net down." },
+					"…Two summers ago. They paid me to take their engineers up and down the river in my boat. I showed them the deep spot by the bend.",
+					"I saw their plans. Two valves on that pipe. A big one, and a small one low down. Somebody had written 'night' next to it.",
+					{ who = "narr", text = "He looked at the stove for a long time." },
+					"I should have said something back then. I was ashamed I took their money.",
+				},
+				gives = "c_valve",
+				fail = "Paper says all kinds of things. That one isn't about me.",
+			} },
 		},
 	},
 	edgars = {
@@ -320,7 +357,7 @@ Case.witnesses = {
 		topics = {
 			{ ask = "Does the plant discharge at night?", claim = {
 				text = "Never. All discharge happens during office hours, under supervision.",
-				accepts = { "c_night_photo", "c_cloudy", "c_source", "c_smell" },
+				accepts = { "c_night_photo", "c_cloudy", "c_source", "c_smell", "c_valve" },
 				success = {
 					{ who = "narr", text = "I put the evidence on his desk. The smile stayed. The eyes didn't." },
 					"…Well. Sometimes, during maintenance, we release some water at night. It's all treated.",
@@ -347,11 +384,22 @@ Case.witnesses = {
 				"That's… when they bring them.",
 				{ who = "narr", text = "She looked at the door again." },
 			} },
-			{ ask = "Did anyone ever test at night?", requires = { "c_daytime", "c_cloudy", "c_night_photo", "c_smell" }, lines = {
+			{ ask = "Did anyone ever test at night?", requires = { "c_no_night" }, lines = {
 				{ who = "narr", text = "She was quiet for a long time. Then she opened a drawer." },
 				"Once. On the 14th, at half past two in the morning. It was terrible.",
 				"The director crossed it out. Here. Please — be careful with this.",
 			}, reveal = "E7", trigger = "whistle" },
+			{ ask = "Do your tests show the whole picture?", claim = {
+				text = "Yes. Every sample is tested properly. If the river had a problem at night, our results would show it.",
+				accepts = { "c_daytime", "c_cloudy", "c_night_photo", "c_smell", "c_source", "c_admitted", "c_valve" },
+				success = {
+					{ who = "narr", text = "I put it on the bench between the jars. She didn't touch it." },
+					"…They wouldn't show it. We only test what the plant brings us. And the plant never brings anything from the night.",
+					"Nobody asked me to test at night. Nobody wanted me to.",
+				},
+				gives = "c_no_night",
+				fail = "That has nothing to do with my lab.",
+			} },
 		},
 	},
 	arturs = {
@@ -391,6 +439,17 @@ Case.witnesses = {
 			{ ask = "What would help the neighbours?", lines = {
 				"Clear information. Is it safe to swim or not? Can we use the well? Who is checking?",
 				"And not only on the internet. Half of this street is pensioners.",
+			} },
+			{ ask = "Do the kids still swim in the river?", claim = {
+				text = "No. Not since the fish started dying. I'm not a careless mother.",
+				accepts = { "c_kids" },
+				success = {
+					{ who = "narr", text = "I showed her her own message in the town chat, from Monday morning. She looked at the wet shoes by the door." },
+					"…Every day. Yes. It's warm, they beg, and nobody has put up a single sign.",
+					"I said no because I was ashamed. Not because it's safe. Is it safe?",
+				},
+				gives = "c_no_sign",
+				fail = "That has nothing to do with my children.",
 			} },
 		},
 	},
@@ -546,9 +605,12 @@ Case.notice = {
 Case.hearing = {
 	start = 30,
 	needed = 60,
+	header = "VECUPE TOWN COUNCIL: PERMIT 114",
+	voteQuestion = "Extend the discharge permit of the Zaļā Druva fertiliser plant for ten years?",
+	outcomeLabels = { stopped = "Permit frozen", passed = "Permit extended" },
 	statements = {
 		{ who = "lawyer", text = "Every official test shows our discharge is within the permitted limit.",
-			counters = { "c_daytime", "c_hidden", "c_source", "c_night_photo", "c_admitted" }, sdg = { "6.3" },
+			counters = { "c_daytime", "c_hidden", "c_source", "c_night_photo", "c_admitted", "c_no_night", "c_valve" }, sdg = { "6.3" },
 			win = "Official tests were only taken in daylight. At night the numbers tell a different story." },
 		{ who = "lawyer", text = "The fish died because of a natural algae bloom after a warm autumn.",
 			counters = { "c_upstream", "c_source", "c_cloudy" }, sdg = { "6.6" },
@@ -559,7 +621,7 @@ Case.hearing = {
 			counters = { "c_conflict" }, sdg = { "16.5" },
 			win = "His brother's company was paid €18,000 by the plant three days before the vote." },
 		{ who = "lawyer", text = "Nobody has been harmed. This is about a few fish.",
-			counters = { "c_rash", "c_beach", "c_kids" }, sdg = { "3.9" },
+			counters = { "c_rash", "c_beach", "c_kids", "c_no_sign" }, sdg = { "3.9" },
 			win = "Children swim in this water every day, and one already has a rash." },
 		{ who = "lawyer", text = "Our Green Report proves we have zero impact on the river.",
 			counters = { "c_source", "c_hidden", "c_night_photo", "c_zero" }, sdg = { "12.6" },
@@ -570,6 +632,33 @@ Case.hearing = {
 		published = { who = "lawyer", text = "The Bureau leaked unproven accusations to the press. 'Councillor bribed' — where is the court ruling?", trust = -15 },
 		accepted = { who = "lawyer", text = "Before we continue — the Bureau accepted €2,000 from our plant this week. Here is the receipt.", trust = -45 },
 		saved = { who = "you", text = "The plant offered our Bureau €2,000 to slow down. Here is the message.", trust = 10 },
+	},
+}
+
+------------------------------------------------------------------------
+-- Ending screen (Contract 1): meters, illustration and the "What changed in Vecupe" list.
+-- key = the outcome key in Case.outcome(...).reached (internal target ids, never shown in the game)
+------------------------------------------------------------------------
+Case.ending = {
+	meters = {
+		{ key = "river", label = "River" },
+		{ key = "justice", label = "Justice" },
+		{ key = "safety", label = "Safety" },
+		{ key = "trust", label = "Trust" },
+	},
+	art = "river",
+	outcomes = {
+		{ key = "6.3", label = "Night discharges stopped", how = "Find where the pollution comes from and send it to the State Environmental Service — and win the vote." },
+		{ key = "6.3b", label = "Less pollution reaching the sea", how = "Prove the pollution starts at the plant's pipe and stop the permit." },
+		{ key = "6.6", label = "The river is recovering", how = "Show the river is healthy above the plant, and stop the permit." },
+		{ key = "3.9", label = "Families kept safe", how = "Warn people clearly not to swim, and send the case to the Health Inspectorate." },
+		{ key = "12.8", label = "Residents got clear information", how = "Tell residents what you found and what to do — calmly and precisely." },
+		{ key = "12.6", label = "Greenwashing exposed", how = "Find the empty 'green' promises in the plant's brochure." },
+		{ key = "16.5", label = "Corruption reported, bribe refused", how = "Follow the money, refuse the bribe and send the conflict of interest to KNAB." },
+		{ key = "16.6", label = "Rushed permit exposed", how = "Show how fast the permit was approved and who signed the lab summary." },
+		{ key = "16.3", label = "Nobody accused without evidence", how = "Don't draw links the documents don't prove, and don't leak rumours to the press." },
+		{ key = "16.10", label = "Whistleblower kept safe", how = "Use Anna's hidden lab sheet — and keep her name out of it." },
+		{ key = "16.7", label = "The town decided together", how = "Win the room's trust at the hearing and make updates reach everyone." },
 	},
 }
 

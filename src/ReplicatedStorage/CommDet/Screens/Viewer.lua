@@ -41,7 +41,7 @@ function Viewer.open(app, ev)
 		----------------------------------------------------------------
 		local side = UI.frame({ BackgroundTransparency = 1, Position = UDim2.fromOffset(624, 30), Size = UDim2.fromOffset(310, 480), Parent = root })
 		local tagH, tag = UI.paper(side, { pos = UDim2.fromOffset(0, 0), size = UDim2.fromOffset(300, 64), rot = 1, color = C.paperWhite, age = false })
-		UI.text({ Text = ev.id .. " · " .. UI.upper(ev.label), FontFace = F.type, TextSize = 17, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 22),
+		UI.text({ Text = ev.id .. ": " .. UI.upper(ev.label), FontFace = F.type, TextSize = 17, Position = UDim2.fromOffset(14, 10), Size = UDim2.new(1, -28, 0, 22),
 			TextTruncate = Enum.TextTruncate.AtEnd, Parent = tag })
 		local prog = UI.text({ FontFace = F.hand, TextSize = 17, TextColor3 = C.red, Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 22), Parent = tag })
 		local function updateProg()
@@ -116,7 +116,14 @@ function Viewer.open(app, ev)
 			b.BorderSizePixel = 0
 			b.Parent = parent
 			b.Activated:Connect(function() onPart(part, b) end)
-			if part then table.insert(allButtons, { part = part, button = b }) end
+			if part then
+				table.insert(allButtons, { part = part, button = b })
+				-- small targets (e.g. a message time) get a finger-sized tap area
+				local sz = b.Size
+				if sz.Y.Scale == 0 and sz.Y.Offset < UI.MIN_TAP then
+					UI.hitPad(b, UI.MIN_TAP, math.max(0, UI.MIN_TAP + 12 - sz.X.Offset), function() onPart(part, b) end)
+				end
+			end
 			return b
 		end
 
@@ -208,30 +215,13 @@ function Viewer.open(app, ev)
 
 		elseif ev.kind == "photo" then
 			local _, s = UI.paper(doc, { size = UDim2.fromScale(1, 1), rot = 0, color = C.wood, age = false })
+			local EvidencePhoto = require(script.Parent.Parent.Art.EvidencePhoto)
 			for i, ph in ev.photos do
 				local pol = UI.frame({ BackgroundColor3 = C.paperWhite, Position = UDim2.fromOffset(24 + (i - 1) * 274, 70), Size = UDim2.fromOffset(250, 320),
 					Rotation = i == 1 and -2 or 2, Parent = s })
-				local pic = UI.frame({ BackgroundColor3 = i == 1 and Color3.fromRGB(26, 30, 40) or Color3.fromRGB(150, 160, 150), Position = UDim2.fromOffset(12, 12),
+				local pic = UI.frame({ BackgroundColor3 = Color3.fromRGB(12, 12, 14), Position = UDim2.fromOffset(12, 12),
 					Size = UDim2.fromOffset(226, 226), ClipsDescendants = true, Parent = pol })
-				UI.frame({ BackgroundColor3 = i == 1 and Color3.fromRGB(40, 48, 56) or Color3.fromRGB(110, 120, 104), Position = UDim2.new(0, 0, 0.55, 0), Size = UDim2.new(1, 0, 0.45, 0), Parent = pic })
-				if ph.plume then
-					UI.frame({ BackgroundColor3 = Color3.fromRGB(70, 72, 76), Position = UDim2.new(0, 0, 0.5, -6), Size = UDim2.fromOffset(90, 20), Parent = pic })
-					for k = 1, 6 do
-						local puff = UI.frame({ BackgroundColor3 = Color3.fromRGB(190, 192, 184), BackgroundTransparency = 0.4 + k * 0.08,
-							Position = UDim2.new(0, 80 + k * 18, 0.55, k * 6), Size = UDim2.fromOffset(46 + k * 6, 22), Parent = pic })
-						UI.corner(UDim.new(0.5, 0)).Parent = puff
-					end
-					local moon = UI.frame({ BackgroundColor3 = Color3.fromRGB(230, 228, 200), Position = UDim2.fromOffset(170, 24), Size = UDim2.fromOffset(28, 28), Parent = pic })
-					UI.corner(UDim.new(0.5, 0)).Parent = moon
-				end
-				if ph.fish then
-					local r = Random.new(4)
-					for _ = 1, 9 do
-						local f = UI.frame({ BackgroundColor3 = Color3.fromRGB(214, 214, 200), Position = UDim2.fromOffset(r:NextInteger(10, 190), r:NextInteger(130, 210)),
-							Size = UDim2.fromOffset(r:NextInteger(18, 30), 8), Rotation = r:NextInteger(-30, 30), Parent = pic })
-						UI.corner(UDim.new(0.5, 0)).Parent = f
-					end
-				end
+				EvidencePhoto.draw(UI, pic, ph) -- flash/night photo drawn in Art/EvidencePhoto
 				local cap = UI.frame({ BackgroundTransparency = 1, Position = UDim2.fromOffset(12, 246), Size = UDim2.fromOffset(226, 66), Parent = pol })
 				flow(cap, { ph.caption }, { size = 17, font = F.hand, color = C.blue, lineHeight = 24 })
 			end

@@ -5,11 +5,13 @@ function Briefing.build(app, root)
 	local UI = app.UI
 	local C, F = UI.C, UI.F
 	local case = app.case
-	local chief = case.characters.chief
+	-- who gives the briefing: Case.briefer (character id) or the chief
+	local brieferId = case.briefer or "chief"
+	local chief = case.characters[brieferId] or case.characters.chief or { name = "The Chief", role = "Head of the Bureau", look = { "fedora" } }
 
 	local pol = UI.polaroid(root, { pos = UDim2.fromOffset(60, 70), size = UDim2.fromOffset(200, 244), rot = -4, look = chief.look, caption = chief.name, captionSize = 20 })
 	UI.tape(pol, UDim2.new(0.5, 0, 0, 0), 3, 80)
-	UI.text({ Text = UI.upper(chief.role), FontFace = F.type, TextSize = 13, TextColor3 = C.paperShade,
+	UI.text({ Text = UI.upper(chief.role or ""), FontFace = F.type, TextSize = 13, TextColor3 = C.paperShade,
 		Position = UDim2.fromOffset(60, 330), Size = UDim2.fromOffset(200, 20), TextXAlignment = Enum.TextXAlignment.Center, Parent = root })
 
 	local holder, sheet = UI.paper(root, { pos = UDim2.fromOffset(300, 40), size = UDim2.fromOffset(620, 420), rot = 0, color = C.paper })
@@ -56,7 +58,7 @@ function Briefing.build(app, root)
 		for _, ch in log:GetChildren() do
 			if ch:IsA("TextLabel") then ch.TextTransparency = 0.45 end
 		end
-		local isChief = line.who == "chief"
+		local isChief = line.who == "chief" or line.who == brieferId
 		local lbl = UI.text({
 			Text = isChief and ("— " .. line.text) or line.text,
 			FontFace = isChief and F.serif or F.serifItalic,
@@ -78,7 +80,7 @@ function Briefing.build(app, root)
 	local sheetHit = UI.hit({ Parent = sheet, ZIndex = 3 })
 	sheetHit.Activated:Connect(showNext)
 
-	UI.button(root, "Skip", { style = "paper", pos = UDim2.fromOffset(60, 470), textSize = 13, padY = 6, padX = 12, z = 5,
+	UI.button(root, "Skip", { style = "paper", pos = UDim2.fromOffset(60, 466), size = UDim2.fromOffset(110, 40), textSize = 14, z = 5,
 		onClick = function() app:go("Map") end })
 
 	task.delay(0.4, showNext)

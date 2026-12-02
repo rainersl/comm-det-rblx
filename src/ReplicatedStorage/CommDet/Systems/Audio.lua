@@ -22,6 +22,8 @@ Audio.SOUNDS = {
 	phone   = { 121031853982816, 0.4 },        -- Phone Vibrating On Table (Creator Store)
 	pour    = { 9117865991, 0.3, loop = true }, -- Pour Water In Glass (Pro Sound Effects)
 	torch   = { 9114481274, 0.35 },            -- Flashlight Switch (Pro Sound Effects)
+	pin     = { 9114481274, 0.22 },            -- same Flashlight Switch click, softer: a pin pressed into cork
+	thread  = { 9114348888, 0.14 },            -- same Envelope Slam Down, quiet: a thread pulled tight
 	-- ambience (looped)
 	rain    = { 9112856768, 0.12, loop = true }, -- Rain On Window (Pro Sound Effects)
 	river   = { 9119647236, 0.2, loop = true },  -- Stream, Small River (Pro Sound Effects)
@@ -36,13 +38,18 @@ Audio.MUSIC = {
 	{ 102696255971003, 0.35 }, -- Piano Dreams
 }
 
--- Which ambience plays on which screen. Screens not listed keep what's playing.
+-- Which ambience plays on which screen.
+--   a list  = cross-fade to these loops
+--   false   = keep whatever is playing (e.g. the partner chat opens on top of the map)
+-- Screens not listed use Audio.DEFAULT_AMBIENCE (nil = keep whatever is playing).
 Audio.AMBIENCE = {
-	Title = { "rain" }, Briefing = { "rain" }, Map = { "rain" }, Board = { "rain" }, Viewer = { "rain" },
+	Title = { "rain" }, CaseSelect = { "rain" }, Briefing = { "rain" }, Map = { "rain" }, Board = { "rain" }, Viewer = { "rain" },
 	Interview = { "rain" }, MoneyTrail = { "rain" }, Report = { "rain" },
+	Partner = false,
 	Sampling = { "river" }, SamplingNight = { "river", "crickets" },
 	Hearing = { "crowd" }, Ending = { "river" },
 }
+Audio.DEFAULT_AMBIENCE = nil
 
 local enabled = RunService:IsRunning() -- stay silent in Edit-mode previews
 local muted = false
@@ -191,7 +198,8 @@ function Audio.forScreen(screenName, args)
 	local key = screenName
 	if screenName == "Sampling" and args and args.night then key = "SamplingNight" end
 	local list = Audio.AMBIENCE[key]
-	if list then Audio.ambience(list) end
+	if list == nil then list = Audio.DEFAULT_AMBIENCE end
+	if type(list) == "table" then Audio.ambience(list) end
 end
 
 function Audio.isMuted() return muted end

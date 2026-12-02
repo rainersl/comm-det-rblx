@@ -41,7 +41,7 @@ function Board.build(app, root)
 	local qh, qs = UI.indexCard(cork, { pos = UDim2.fromOffset(186, 228), size = UDim2.fromOffset(186, 70), rot = -1.5, lineTop = 26, lineGap = 20 })
 	local ql = UI.text({ Text = case.question, FontFace = F.handBold, TextSize = 18, TextColor3 = C.red, Position = UDim2.fromOffset(10, 6), Size = UDim2.new(1, -20, 1, -10),
 		TextYAlignment = Enum.TextYAlignment.Center, TextXAlignment = Enum.TextXAlignment.Center, TextScaled = true, Parent = qs })
-	UI.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 11, Parent = ql })
+	UI.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 12, Parent = ql })
 	UI.pin(qh, UDim2.new(0.5, 0, 0, 6), C.ink)
 
 	--------------------------------------------------------------------
@@ -109,16 +109,24 @@ function Board.build(app, root)
 
 		local lab = UI.frame({ BackgroundColor3 = C.paperWhite, Position = UDim2.new(0, 0, 1, -20), Size = UDim2.new(1, 0, 0, 20), Parent = sheet })
 		UI.frame({ BackgroundColor3 = C.ink, BackgroundTransparency = 0.8, Size = UDim2.new(1, 0, 0, 1), Parent = lab })
-		UI.text({ Text = ev.id .. " · " .. UI.upper(ev.short or ev.label), FontFace = F.type, TextSize = 11, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -36, 1, 0),
+		UI.text({ Text = ev.id .. ": " .. UI.upper(ev.short or ev.label), FontFace = F.type, TextSize = 12, Position = UDim2.fromOffset(6, 0), Size = UDim2.new(1, -36, 1, 0),
 			TextYAlignment = Enum.TextYAlignment.Center, TextTruncate = Enum.TextTruncate.AtEnd, Parent = lab })
 		local prog = UI.text({ FontFace = F.handBold, TextSize = 14, TextColor3 = C.red, Position = UDim2.new(1, -32, 0, 0), Size = UDim2.fromOffset(28, 20),
 			TextXAlignment = Enum.TextXAlignment.Right, TextYAlignment = Enum.TextYAlignment.Center, Parent = lab })
 		UI.pin(holder, UDim2.new(0.5, 0, 0, 6))
 
 		local hit = UI.hit({ Name = "Open", ZIndex = 25, Parent = holder })
-		hit.MouseEnter:Connect(function() UI.tween(holder, 0.12, { Rotation = b.rot * 0.4, Position = UDim2.fromOffset(b.x, b.y - 3) }) end)
-		hit.MouseLeave:Connect(function() UI.tween(holder, 0.12, { Rotation = b.rot, Position = UDim2.fromOffset(b.x, b.y) }) end)
-		hit.Activated:Connect(function() Viewer.open(app, ev) end)
+		local function lift() UI.tween(holder, 0.12, { Rotation = b.rot * 0.4, Position = UDim2.fromOffset(b.x, b.y - 3) }) end
+		local function settle() UI.tween(holder, 0.12, { Rotation = b.rot, Position = UDim2.fromOffset(b.x, b.y) }) end
+		hit.MouseEnter:Connect(function() if not UI.touchOnly() then lift() end end)
+		hit.MouseLeave:Connect(settle)
+		-- on touch the card lifts while the finger is down (no hover there)
+		hit.MouseButton1Down:Connect(lift)
+		hit.MouseButton1Up:Connect(function() if UI.touchOnly() then settle() end end)
+		hit.Activated:Connect(function()
+			if UI.touchOnly() then settle() end
+			Viewer.open(app, ev)
+		end)
 
 		local center = Vector2.new(b.x + b.w / 2, b.y + b.h / 2)
 		nodes[ev.id] = rotatePoint(center, Vector2.new(0, 6 - b.h / 2), b.rot)
@@ -189,7 +197,7 @@ function Board.build(app, root)
 	--------------------------------------------------------------------
 	-- Notebook
 	--------------------------------------------------------------------
-	local _, nb = UI.paper(root, { pos = UDim2.fromOffset(712, 18), size = UDim2.fromOffset(232, 340), color = C.card, age = false })
+	local _, nb = UI.paper(root, { pos = UDim2.fromOffset(712, 40), size = UDim2.fromOffset(232, 320), color = C.card, age = false })
 	for i = 0, 9 do
 		local ring = UI.frame({ BackgroundColor3 = C.desk, Position = UDim2.fromOffset(14 + i * 21, -6), Size = UDim2.fromOffset(9, 14), Parent = nb })
 		UI.corner(4).Parent = ring
@@ -199,10 +207,10 @@ function Board.build(app, root)
 	local nbTitle = UI.text({ FontFace = F.type, TextSize = 16, Position = UDim2.fromOffset(32, 16), Size = UDim2.new(1, -40, 0, 22), Parent = nb })
 	local list = UI.new("ScrollingFrame", {
 		BackgroundTransparency = 1, BorderSizePixel = 0, Position = UDim2.fromOffset(30, 46), Size = UDim2.new(1, -36, 1, -52),
-		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 4, ScrollBarImageColor3 = C.inkFaint,
-		ScrollingDirection = Enum.ScrollingDirection.Y, Parent = nb,
+		CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollBarThickness = 6, ScrollBarImageColor3 = C.inkFaint,
+		ScrollingDirection = Enum.ScrollingDirection.Y, ElasticBehavior = Enum.ElasticBehavior.WhenScrollable, Parent = nb,
 	})
-	UI.list(nil, 2).Parent = list
+	UI.list(nil, 0).Parent = list
 
 	local function openClue(id)
 		local clue = case.clues[id]
@@ -214,10 +222,10 @@ function Board.build(app, root)
 			local y = 112
 			if clue.learn then
 				local l = UI.text({ Text = clue.learn, FontFace = F.serif, TextSize = 14, Position = UDim2.fromOffset(22, y), Size = UDim2.new(1, -44, 0, 70), TextScaled = true, Parent = s })
-				UI.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 10, Parent = l })
+				UI.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 12, Parent = l })
 				y += 76
 			end
-			UI.button(s, "Close", { style = "paper", pos = UDim2.new(1, -20, 1, -14), anchor = Vector2.new(1, 1), size = UDim2.fromOffset(110, 34), textSize = 13, onClick = close })
+			UI.button(s, "Close", { style = "paper", pos = UDim2.new(1, -20, 1, -14), anchor = Vector2.new(1, 1), size = UDim2.fromOffset(110, 36), textSize = 14, onClick = close })
 		end, { closeOnDim = true })
 	end
 
@@ -237,8 +245,10 @@ function Board.build(app, root)
 				Text = clue.title, FontFace = F.hand, TextSize = 15,
 				TextColor3 = clue.kind == "fact" and C.blue or (clue.kind == "rumour" and C.inkFaint or C.red),
 				BackgroundTransparency = 1, AutoButtonColor = false, TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Center,
-				TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -4, 0, 22), LayoutOrder = n - i, Parent = list,
+				TextTruncate = Enum.TextTruncate.AtEnd, Size = UDim2.new(1, -8, 0, UI.MIN_TAP), LayoutOrder = n - i, Parent = list,
 			})
+			-- faint ruled line under each note, so the taller rows still read as a notebook
+			UI.frame({ BackgroundColor3 = C.cardLine, BackgroundTransparency = 0.55, Position = UDim2.new(0, 0, 1, -1), Size = UDim2.new(1, 0, 0, 1), Parent = e })
 			e.Activated:Connect(function() openClue(id) end)
 		end
 	end

@@ -59,6 +59,7 @@ function Phone.open(app, msg, onDone)
 			state:applyEffect(msg.id, effect)
 			replies.Visible = false
 			timerBack.Visible = false
+			tag.Visible = false -- room for a long reply bubble
 			if replyText then
 				local row2 = UI.frame({ BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = 2, Parent = thread })
 				local mine = UI.frame({ BackgroundColor3 = C.bubbleOwn, AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
@@ -85,9 +86,11 @@ function Phone.open(app, msg, onDone)
 			UI.stroke(C.blue, 1.5, 0.3).Parent = b
 			UI.pad(4, 10).Parent = b
 			b.TextScaled = true
-			UI.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 11, Parent = b })
-			b.MouseEnter:Connect(function() UI.tween(b, 0.1, { BackgroundColor3 = C.bubbleOwn }) end)
+			UI.new("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = b })
+			b.MouseEnter:Connect(function() if not UI.touchOnly() then UI.tween(b, 0.1, { BackgroundColor3 = C.bubbleOwn }) end end)
 			b.MouseLeave:Connect(function() UI.tween(b, 0.1, { BackgroundColor3 = Color3.new(1, 1, 1) }) end)
+			-- touch: the reply lights up while the finger is on it
+			b.MouseButton1Down:Connect(function() if not answered then UI.tween(b, 0.06, { BackgroundColor3 = C.bubbleOwn }) end end)
 			b.Activated:Connect(function() finish(ch.effect, ch.text) end)
 		end
 

@@ -7,7 +7,6 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local TweenService = game:GetService("TweenService")
 local Audio = require(script.Parent.Parent.Systems.Audio)
 local RiverScene = require(script.Parent.Parent.Art.RiverScene)
 
@@ -82,7 +81,7 @@ function Sampling.build(app, root, args)
 	-- Header
 	--------------------------------------------------------------------
 	local _, hs = UI.paper(root, { pos = UDim2.fromOffset(30, 16), size = UDim2.fromOffset(560, 44), rot = -0.6, color = C.paperWhite, age = false })
-	UI.text({ Text = ("WATER TEST · %s · %s %s"):format(UI.upper(point.name), UI.upper(dayName), UI.upper(slotName)), FontFace = F.type, TextSize = 18,
+	UI.text({ Text = ("WATER TEST: %s, %s %s"):format(UI.upper(point.name), UI.upper(dayName), UI.upper(slotName)), FontFace = F.type, TextSize = 18,
 		TextScaled = true, Position = UDim2.fromOffset(16, 0), Size = UDim2.new(1, -32, 1, 0), TextYAlignment = Enum.TextYAlignment.Center, Parent = hs })
 	local hsz = hs:FindFirstChildWhichIsA("TextLabel")
 	if hsz then UI.new("UITextSizeConstraint", { MaxTextSize = 18, MinTextSize = 12, Parent = hsz }) end
@@ -111,7 +110,7 @@ function Sampling.build(app, root, args)
 	local infoTitle = UI.text({ Text = "", FontFace = F.type, TextSize = 15, Position = UDim2.fromOffset(16, 8), Size = UDim2.new(1, -32, 0, 22), Parent = info })
 	local infoText = UI.text({ Text = "", FontFace = F.hand, TextSize = 16, TextColor3 = C.blue, TextScaled = true,
 		Position = UDim2.fromOffset(16, 34), Size = UDim2.new(1, -32, 1, -40), Parent = info })
-	UI.new("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 11, Parent = infoText })
+	UI.new("UITextSizeConstraint", { MaxTextSize = 16, MinTextSize = 12, Parent = infoText })
 
 	local work = UI.frame({ BackgroundTransparency = 1, Position = UDim2.fromOffset(462, 222), Size = UDim2.fromOffset(468, 262), Parent = root })
 
@@ -152,7 +151,7 @@ function Sampling.build(app, root, args)
 	--------------------------------------------------------------------
 	stageFill = function()
 		clearWork()
-		setStep(1, "STEP 1 · FILL THE JAR", "Hold the button to fill the jar. Let go between the two red lines: enough water to cover the pad, but not so much that it spills when you dip.")
+		setStep(1, "STEP 1: FILL THE JAR", "Hold the button to fill the jar. Let go between the two red lines: enough water to cover the pad, but not so much that it spills when you dip.")
 		local s = sheet(186)
 		UI.text({ Text = "JAR", FontFace = F.type, TextSize = 14, Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(200, 20), Parent = s })
 		local bar, zone = gauge(s, 40)
@@ -229,7 +228,7 @@ function Sampling.build(app, root, args)
 
 	stageDip = function()
 		clearWork()
-		setStep(2, "STEP 2 · DIP THE STRIP", "Dip the strip and count to two. Pull it out inside the green zone. Too short leaves the pad patchy; too long makes the colour bleed and read too dark.")
+		setStep(2, "STEP 2: DIP THE STRIP", "Dip the strip and count to two. Pull it out inside the green zone. Too short leaves the pad patchy; too long makes the colour bleed and read too dark.")
 		local s = sheet(186)
 		UI.text({ Text = "STRIP TIMER", FontFace = F.type, TextSize = 14, Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(200, 20), Parent = s })
 		local bar, zone = gauge(s, 40)
@@ -237,8 +236,8 @@ function Sampling.build(app, root, args)
 		zone(DIP_FAIL / DIP_SCALE, 1, C.redBright, 0.4)
 		local needle = UI.frame({ BackgroundColor3 = C.ink, Position = UDim2.fromScale(0, 0), Size = UDim2.new(0, 3, 1, 0), ZIndex = 4, Parent = bar })
 		for sec = 0, DIP_SCALE do
-			UI.text({ Text = sec .. "s", FontFace = F.mono, TextSize = 11, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center,
-				Position = UDim2.fromOffset(14 + 440 * sec / DIP_SCALE - 15, 68), Size = UDim2.fromOffset(30, 14), Parent = s })
+			UI.text({ Text = sec .. "s", FontFace = F.mono, TextSize = 12, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromOffset(14 + 440 * sec / DIP_SCALE - 15, 68), Size = UDim2.fromOffset(30, 15), Parent = s })
 		end
 		local status = UI.text({ Text = "", FontFace = F.serifItalic or F.serif, TextSize = 14, Position = UDim2.fromOffset(14, 92), Size = UDim2.fromOffset(440, 36), Parent = s })
 
@@ -309,11 +308,11 @@ function Sampling.build(app, root, args)
 	--------------------------------------------------------------------
 	stageRead = function()
 		clearWork()
-		setStep(3, "STEP 3 · READ THE COLOUR", night
+		setStep(3, "STEP 3: READ THE COLOUR", night
 			and "It's dark. Switch on your torch, then tap the chart where it matches the pad. Darker blue means more phosphorus."
 			or "Tap the chart where it matches the pad. Use the arrows to fine-tune. Darker blue means more phosphorus.")
 		local s = sheet(250)
-		UI.text({ Text = "COLOUR CHART · PHOSPHORUS (mg/L)", FontFace = F.type, TextSize = 14, Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(330, 20), Parent = s })
+		UI.text({ Text = "COLOUR CHART: PHOSPHORUS (mg/L)", FontFace = F.type, TextSize = 14, Position = UDim2.fromOffset(14, 10), Size = UDim2.fromOffset(330, 20), Parent = s })
 
 		local targetIdx = math.clamp(math.floor(chartPos(case.swatches, value) * (SEGMENTS - 1) + 0.5) + 1, 1, SEGMENTS)
 		local selected = nil
@@ -341,15 +340,15 @@ function Sampling.build(app, root, args)
 
 		-- compare boxes
 		local compY = 140
-		UI.text({ Text = "PAD", FontFace = F.mono, TextSize = 11, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(14, compY), Size = UDim2.fromOffset(64, 14), Parent = s })
-		UI.text({ Text = "CHART", FontFace = F.mono, TextSize = 11, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(84, compY), Size = UDim2.fromOffset(64, 14), Parent = s })
+		UI.text({ Text = "PAD", FontFace = F.mono, TextSize = 12, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(14, compY), Size = UDim2.fromOffset(64, 15), Parent = s })
+		UI.text({ Text = "CHART", FontFace = F.mono, TextSize = 12, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(84, compY), Size = UDim2.fromOffset(64, 15), Parent = s })
 		local padBox = UI.frame({ BackgroundColor3 = target, Position = UDim2.fromOffset(14, compY + 16), Size = UDim2.fromOffset(64, 64), Parent = s })
 		UI.stroke(C.ink, 1, 0.3).Parent = padBox
 		local chartBox = UI.frame({ BackgroundColor3 = Color3.new(1, 1, 1), Position = UDim2.fromOffset(84, compY + 16), Size = UDim2.fromOffset(64, 64), Parent = s })
 		UI.stroke(C.ink, 1, 0.3).Parent = chartBox
 		local qm = UI.text({ Text = "?", FontFace = F.type, TextSize = 26, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center, TextYAlignment = Enum.TextYAlignment.Center, Size = UDim2.fromScale(1, 1), Parent = chartBox })
 
-		UI.text({ Text = "YOUR READING", FontFace = F.mono, TextSize = 11, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(170, compY), Size = UDim2.fromOffset(140, 14), Parent = s })
+		UI.text({ Text = "YOUR READING", FontFace = F.mono, TextSize = 12, TextColor3 = C.inkFaint, Position = UDim2.fromOffset(170, compY), Size = UDim2.fromOffset(140, 15), Parent = s })
 		local readout = UI.text({ Text = "—", FontFace = F.type, TextSize = 24, TextScaled = true, Position = UDim2.fromOffset(170, compY + 14), Size = UDim2.fromOffset(104, 30), Parent = s })
 		UI.new("UITextSizeConstraint", { MaxTextSize = 24, MinTextSize = 12, Parent = readout })
 
@@ -372,13 +371,23 @@ function Sampling.build(app, root, args)
 			local seg = UI.new("TextButton", { Name = "Seg" .. i, Text = "", AutoButtonColor = false, BorderSizePixel = 0, BackgroundColor3 = chartAt(case.swatches, p),
 				Position = UDim2.fromOffset((i - 1) * segW, 0), Size = UDim2.fromOffset(math.ceil(segW), 44), Parent = bar })
 			seg.MouseButton1Down:Connect(function() holding = true; select(i) end)
-			seg.MouseEnter:Connect(function() if holding then select(i) end end)
 		end
+		-- slide along the chart while holding (mouse or finger): pick the segment under the pointer
+		table.insert(conns, UserInputService.InputChanged:Connect(function(input)
+			if not holding or not alive then return end
+			local t = input.UserInputType
+			if t ~= Enum.UserInputType.MouseMovement and t ~= Enum.UserInputType.Touch then return end
+			local w = bar.AbsoluteSize.X
+			if w <= 0 then return end
+			local p = (UI.pointer(input).X - bar.AbsolutePosition.X) / w
+			local i = math.clamp(math.floor(p * SEGMENTS) + 1, 1, SEGMENTS)
+			if i ~= selected then select(i) end
+		end))
 		table.insert(conns, UserInputService.InputEnded:Connect(function(input) if isRelease(input) then holding = false end end))
 
-		UI.button(s, "◀", { style = "plain", pos = UDim2.fromOffset(170, compY + 50), size = UDim2.fromOffset(40, 30), textSize = 14, padX = 4, padY = 2,
+		UI.button(s, "◀", { style = "plain", pos = UDim2.fromOffset(170, compY + 46), size = UDim2.fromOffset(44, 36), textSize = 15, padX = 4, padY = 2,
 			onClick = function() select(selected and selected - 1 or math.floor(SEGMENTS / 2)) end })
-		UI.button(s, "▶", { style = "plain", pos = UDim2.fromOffset(216, compY + 50), size = UDim2.fromOffset(40, 30), textSize = 14, padX = 4, padY = 2,
+		UI.button(s, "▶", { style = "plain", pos = UDim2.fromOffset(220, compY + 46), size = UDim2.fromOffset(44, 36), textSize = 15, padX = 4, padY = 2,
 			onClick = function() select(selected and selected + 1 or math.floor(SEGMENTS / 2)) end })
 
 		local wrong = 0
@@ -428,11 +437,11 @@ function Sampling.build(app, root, args)
 	--------------------------------------------------------------------
 	stageLabel = function()
 		clearWork()
-		setStep(4, "STEP 4 · LABEL AND SEAL", "A sample only counts as evidence if anyone can check where and when it was taken. Write the time on the label, then sign and seal the jar.")
+		setStep(4, "STEP 4: LABEL AND SEAL", "A sample only counts as evidence if anyone can check where and when it was taken. Write the time on the label, then sign and seal the jar.")
 		local s = sheet(250, C.manila)
 		local n = 0
 		for _ in state.samples do n += 1 end
-		UI.text({ Text = ("SAMPLE LABEL  ·  No. %02d"):format(n + 1), FontFace = F.type, TextSize = 16, Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(300, 22), Parent = s })
+		UI.text({ Text = ("SAMPLE LABEL No. %02d"):format(n + 1), FontFace = F.type, TextSize = 16, Position = UDim2.fromOffset(16, 10), Size = UDim2.fromOffset(300, 22), Parent = s })
 		local rows = { { "Place", point.name }, { "Day", dayName }, { "Reading", ("%.1f mg/L phosphorus"):format(value) } }
 		for i, r in rows do
 			local y = 40 + (i - 1) * 28
@@ -445,9 +454,10 @@ function Sampling.build(app, root, args)
 		local chosen = false
 		local sealApi
 		local chips = {}
-		for i, slot in app.Config and app.Config.SLOTS or { "Morning", "Afternoon", "Evening", "Night" } do
+		local slotList = (case.time and case.time.slots) or (app.Config and app.Config.SLOTS) or { "Morning", "Afternoon", "Evening", "Night" }
+		for i, slot in slotList do
 			local chip
-			chip = UI.button(s, slot, { style = "plain", font = F.type, pos = UDim2.fromOffset(126 + (i - 1) * 82, ty + 2), size = UDim2.fromOffset(78, 32), textSize = 12, padX = 2, padY = 2,
+			chip = UI.button(s, slot, { style = "plain", font = F.type, pos = UDim2.fromOffset(126 + (i - 1) * 82, ty), size = UDim2.fromOffset(78, 36), textSize = 12, padX = 2, padY = 2,
 				onClick = function()
 					if chosen then return end
 					if slot == slotName then
@@ -495,11 +505,11 @@ function Sampling.build(app, root, args)
 		local ratio = value / case.sampleLimit
 		local verdict
 		if value > case.sampleLimit then
-			verdict = ("%.1f mg/L · %s the permit limit"):format(value, ratio >= 2 and (math.floor(ratio + 0.5) .. "×") or "over")
+			verdict = ("%.1f mg/L, %s the permit limit"):format(value, ratio >= 2 and (math.floor(ratio + 0.5) .. "×") or "over")
 		elseif value == case.sampleLimit then
-			verdict = ("%.1f mg/L · exactly at the limit"):format(value)
+			verdict = ("%.1f mg/L, exactly at the limit"):format(value)
 		else
-			verdict = ("%.1f mg/L · under the limit"):format(value)
+			verdict = ("%.1f mg/L, under the limit"):format(value)
 		end
 		local comment
 		if point.id == "pipe" and not night then
@@ -511,24 +521,24 @@ function Sampling.build(app, root, args)
 		end
 		setStep(5, "SAMPLE SEALED", mistakes == 0 and "Textbook technique: no wasted strips, no spills." or ("Done, with %d slip%s along the way. Real field work is fiddly too."):format(mistakes, mistakes == 1 and "" or "s"))
 
-		local h, rs = UI.paper(work, { size = UDim2.fromOffset(468, 96), rot = -0.6, color = C.paperWhite, age = false })
+		local h, rs = UI.paper(work, { size = UDim2.fromOffset(468, 92), rot = -0.6, color = C.paperWhite, age = false })
 		UI.text({ Text = verdict, FontFace = F.type, TextSize = 17, TextColor3 = value > case.sampleLimit and C.red or C.green,
 			Position = UDim2.fromOffset(14, 8), Size = UDim2.new(1, -28, 0, 22), Parent = rs })
-		local cl = UI.text({ Text = comment, FontFace = F.serif, TextSize = 14, Position = UDim2.fromOffset(14, 34), Size = UDim2.new(1, -28, 0, 54), TextScaled = true, Parent = rs })
-		UI.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 10, Parent = cl })
+		local cl = UI.text({ Text = comment, FontFace = F.serif, TextSize = 14, Position = UDim2.fromOffset(14, 32), Size = UDim2.new(1, -28, 0, 54), TextScaled = true, Parent = rs })
+		UI.new("UITextSizeConstraint", { MaxTextSize = 14, MinTextSize = 12, Parent = cl })
 		if isNew then
 			UI.stamp(h, "New clue", { pos = UDim2.new(1, -60, 1, -10), rot = -8, size = 13, z = 40 })
 		end
 
 		-- river profile
-		local ph, ps = UI.paper(work, { pos = UDim2.fromOffset(0, 106), size = UDim2.fromOffset(468, 150), rot = 0, color = C.paperWhite, age = false })
-		UI.text({ Text = "THE RIVER SO FAR  ·  upstream → sea", FontFace = F.type, TextSize = 13, Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(300, 18), Parent = ps })
+		local _, ps = UI.paper(work, { pos = UDim2.fromOffset(0, 100), size = UDim2.fromOffset(468, 162), rot = 0, color = C.paperWhite, age = false })
+		UI.text({ Text = "THE RIVER SO FAR (upstream → sea)", FontFace = F.type, TextSize = 13, Position = UDim2.fromOffset(14, 8), Size = UDim2.fromOffset(300, 18), Parent = ps })
 		local dayCol, nightCol = Color3.fromRGB(146, 196, 212), Color3.fromRGB(34, 52, 102)
 		local lg = UI.frame({ BackgroundTransparency = 1, Position = UDim2.fromOffset(320, 9), Size = UDim2.fromOffset(140, 16), Parent = ps })
 		UI.frame({ BackgroundColor3 = dayCol, Position = UDim2.fromOffset(0, 3), Size = UDim2.fromOffset(10, 10), Parent = lg })
-		UI.text({ Text = "day", FontFace = F.mono, TextSize = 11, Position = UDim2.fromOffset(14, 1), Size = UDim2.fromOffset(40, 14), Parent = lg })
+		UI.text({ Text = "day", FontFace = F.mono, TextSize = 12, Position = UDim2.fromOffset(14, 0), Size = UDim2.fromOffset(40, 15), Parent = lg })
 		UI.frame({ BackgroundColor3 = nightCol, Position = UDim2.fromOffset(58, 3), Size = UDim2.fromOffset(10, 10), Parent = lg })
-		UI.text({ Text = "night", FontFace = F.mono, TextSize = 11, Position = UDim2.fromOffset(72, 1), Size = UDim2.fromOffset(50, 14), Parent = lg })
+		UI.text({ Text = "night", FontFace = F.mono, TextSize = 12, Position = UDim2.fromOffset(72, 0), Size = UDim2.fromOffset(50, 15), Parent = lg })
 
 		local BASE, MAXH = 104, 66
 		local function hOf(v) return math.max(3, math.floor(math.sqrt(math.min(v, 5) / 5) * MAXH)) end
@@ -549,15 +559,15 @@ function Sampling.build(app, root, args)
 					local hh = hOf(r.value)
 					local b = UI.frame({ BackgroundColor3 = nt and nightCol or dayCol, Position = UDim2.fromOffset(bx, BASE - hh), Size = UDim2.fromOffset(24, hh), ZIndex = 2, Parent = ps })
 					if sp.id == point.id and nt == night then UI.stroke(C.redBright, 2).Parent = b end
-					UI.text({ Text = ("%.1f"):format(r.value), FontFace = F.mono, TextSize = 10, TextColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Center,
-						Position = UDim2.fromOffset(bx - 6, BASE - hh - 13), Size = UDim2.fromOffset(36, 12), ZIndex = 4, Parent = ps })
+					UI.text({ Text = ("%.1f"):format(r.value), FontFace = F.mono, TextSize = 12, TextColor3 = C.ink, TextXAlignment = Enum.TextXAlignment.Center,
+						Position = UDim2.fromOffset(bx - 6, BASE - hh - 15), Size = UDim2.fromOffset(36, 14), ZIndex = 4, Parent = ps })
 				else
 					UI.text({ Text = "?", FontFace = F.type, TextSize = 13, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center,
 						Position = UDim2.fromOffset(bx, BASE - 16), Size = UDim2.fromOffset(24, 14), Parent = ps })
 				end
 			end
-			UI.text({ Text = sp.name, FontFace = F.mono, TextSize = 11, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center,
-				Position = UDim2.fromOffset(cx, BASE + 4), Size = UDim2.fromOffset(colW, 14), Parent = ps })
+			UI.text({ Text = sp.name, FontFace = F.mono, TextSize = 12, TextColor3 = C.inkFaint, TextXAlignment = Enum.TextXAlignment.Center,
+				Position = UDim2.fromOffset(cx, BASE + 4), Size = UDim2.fromOffset(colW, 15), Parent = ps })
 		end
 		local S = state.samples
 		local up = S.up_day or S.up_night
@@ -573,8 +583,8 @@ function Sampling.build(app, root, args)
 			insight = "Look for the jump: where the numbers rise between two points is where pollution gets in."
 		end
 		local il = UI.text({ Text = insight, FontFace = F.hand, TextSize = 15, TextColor3 = C.blue, TextScaled = true,
-			Position = UDim2.fromOffset(14, BASE + 20), Size = UDim2.fromOffset(440, 22), Parent = ps })
-		UI.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 10, Parent = il })
+			Position = UDim2.fromOffset(14, BASE + 22), Size = UDim2.fromOffset(440, 34), Parent = ps })
+		UI.new("UITextSizeConstraint", { MaxTextSize = 15, MinTextSize = 12, Parent = il })
 
 		UI.button(root, "Back to the map", { pos = UDim2.fromOffset(700, 492), size = UDim2.fromOffset(230, 40), textSize = 15, onClick = function() app:go("Map") end })
 	end

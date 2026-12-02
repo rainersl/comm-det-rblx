@@ -1,5 +1,7 @@
 -- ui kit
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local GuiService = game:GetService("GuiService")
 
 local Theme = require(script.Parent.Theme)
 local Audio = require(script.Parent.Systems.Audio)
@@ -29,12 +31,40 @@ function UI.new(className, props, children)
 			c.Parent = o
 		end
 	end
+	if className == "UITextSizeConstraint" then
+		UI.fitText(o)
+	end
 	if parent then
 		o.Parent = parent
 	end
 	return o
 end
 local new = UI.new
+
+-- Text size limits live in real screen pixels, but the whole stage is scaled by a UIScale.
+-- Without this, a "max 15" label on a large screen (stage scale 1.8) would show at 15 real
+-- pixels, about half its design size. So every UITextSizeConstraint keeps its design values
+-- and is multiplied by the stage scale, and updated when the window changes size.
+UI.textScale = 1
+local fitted = setmetatable({}, { __mode = "k" })
+local function applyFit(o, base)
+	local k = UI.textScale
+	o.MinTextSize = 1 -- so the new max is never below the old min
+	o.MaxTextSize = math.clamp(math.floor(base[1] * k + 0.5), 1, 100)
+	o.MinTextSize = math.clamp(math.floor(base[2] * k + 0.5), 1, o.MaxTextSize)
+end
+function UI.fitText(o)
+	local base = { o.MaxTextSize, o.MinTextSize }
+	fitted[o] = base
+	applyFit(o, base)
+end
+function UI.setTextScale(k)
+	if math.abs(k - UI.textScale) < 0.001 then return end
+	UI.textScale = k
+	for o, base in fitted do
+		if o.Parent then applyFit(o, base) end
+	end
+end
 
 local function merge(defaults, props)
 	local t = table.clone(defaults)
@@ -87,6 +117,7 @@ end
 
 function UI.text(props)
 	return new("TextLabel", merge({
+		Text = "", -- Roblox's default is "Label", which flashed on screens that fill text in later
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		FontFace = F.serif,
@@ -106,6 +137,82 @@ function UI.hit(props)
 		AutoButtonColor = false,
 		Size = UDim2.fromScale(1, 1),
 	}, props))
+end
+
+------------------------------------------------------------------------
+-- touch and pointer helpers
+------------------------------------------------------------------------
+UI.MIN_TAP = 34 -- smallest comfortable tap target, in stage px
+
+-- true on phones/tablets without a mouse: hover effects are skipped there,
+-- because MouseLeave never fires after a tap and the hover look would stick.
+function UI.touchOnly()
+	return UserInputService.TouchEnabled and not UserInputService.MouseEnabled
+end
+
+-- Pointer position of an InputObject in absolute screen pixels, in the same space as
+-- GuiObject.AbsolutePosition inside our ScreenGuis (they all use IgnoreGuiInset = true).
+-- InputObject.Position is measured below the top bar, so the inset is added back.
+-- Pointer position in the same space as AbsolutePosition. Both already leave out the top-bar
+-- inset (measured in Studio: input.Position = GetMouseLocation() - GetGuiInset()), so no inset is added.
+function UI.pointer(input)
+	return Vector2.new(input.Position.X, input.Position.Y)
+end
+
+-- Total UIScale applied to a GuiObject (product of every UIScale on the way up).
+function UI.scaleOf(obj)
+	local s = 1
+	local node = obj
+	while node do
+		local sc = node:FindFirstChildOfClass("UIScale")
+		if sc then s *= sc.Scale end
+		node = node.Parent
+		if node and not node:IsA("GuiBase2d") then break end
+	end
+	return s
+end
+
+-- Screen pixels -> local offset coordinates of an unrotated frame (stage px).
+function UI.toLocal(frame, screenPos)
+	local s = UI.scaleOf(frame)
+	if s <= 0 then s = 1 end
+	return (screenPos - frame.AbsolutePosition) / s
+end
+
+function UI.isPress(input)
+	return input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch
+end
+
+-- Invisible, larger tap area around a small button (keeps the look, grows the target).
+-- h = tap height, extraW = extra width (use 0 inside automatic-size layouts).
+-- The pad sits one ZIndex above the button so it wins over plain neighbours.
+function UI.hitPad(button, h, extraW, onActivate)
+	local pad = new("TextButton", {
+		Name = "HitPad",
+		Text = "",
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = UDim2.new(1, extraW or 0, 0, h or UI.MIN_TAP),
+		ZIndex = button.ZIndex + 1,
+		Parent = button,
+	})
+	if onActivate then
+		pad.Activated:Connect(onActivate)
+	end
+	return pad
+end
+
+-- Small "pop" (pins, stamps, snaps): scale up and settle back.
+function UI.pop(obj, amount, t)
+	local sc = obj:FindFirstChild("PopScale")
+	if not sc then
+		sc = new("UIScale", { Name = "PopScale", Parent = obj })
+	end
+	sc.Scale = amount or 1.4
+	return TweenService:Create(sc, TweenInfo.new(t or 0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
 end
 
 function UI.tween(obj, t, props, style, dir)
@@ -330,6 +437,9 @@ function UI.button(parent, text, o)
 		Parent = parent,
 	})
 	UI.pad(o.padY or 9, o.padX or 16).Parent = btn
+	if auto then
+		new("UISizeConstraint", { MinSize = Vector2.new(UI.MIN_TAP, UI.MIN_TAP), Parent = btn })
+	end
 	if style ~= "ink" then
 		UI.stroke(C.ink, style == "tag" and 1 or 1.5, style == "tag" and 0.5 or 0).Parent = btn
 	end
@@ -350,12 +460,23 @@ function UI.button(parent, text, o)
 	local enabled = true
 	local baseRot = btn.Rotation
 	btn.MouseEnter:Connect(function()
-		if not enabled then return end
+		if not enabled or UI.touchOnly() then return end
 		UI.tween(btn, 0.12, { BackgroundColor3 = hoverBg, Rotation = baseRot - 1 })
 	end)
 	btn.MouseLeave:Connect(function()
 		UI.tween(btn, 0.12, { BackgroundColor3 = bg, Rotation = baseRot })
 	end)
+	-- press feedback that also works on touch
+	local press = new("UIScale", { Name = "Press", Parent = btn })
+	btn.MouseButton1Down:Connect(function()
+		if not enabled then return end
+		UI.tween(press, 0.06, { Scale = 0.96 })
+	end)
+	local function unpress()
+		UI.tween(press, 0.1, { Scale = 1 })
+	end
+	btn.MouseButton1Up:Connect(unpress)
+	btn.MouseLeave:Connect(unpress)
 	if o.onClick then
 		btn.Activated:Connect(function()
 			if enabled then
@@ -453,9 +574,17 @@ function UI.silhouette(photo, look, small)
 			Position = UDim2.fromScale(0.5, headY + 0.075), ZIndex = z }, UDim.new(0.5, 0))
 	end
 	if has.headphones then
-		for _, x in { 0.5 - headS / 2 - 0.01, 0.5 + headS / 2 + 0.01 } do
-			blob(root, { Size = UDim2.fromScale(0.075, 0.15), AnchorPoint = Vector2.new(0.5, 0.5),
-				Position = UDim2.fromScale(x, headY + 0.36), ZIndex = z }, UDim.new(0.4, 0))
+		-- ear defenders: drawn in the head's own (square) space, so the cups sit at ear height
+		-- and the band arcs over the top of the head with a small gap
+		for _, x in { -0.1, 1.1 } do
+			blob(head, { Size = UDim2.fromScale(0.24, 0.42), AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(x, 0.54), ZIndex = z }, UDim.new(0.45, 0))
+		end
+		local R = 0.66
+		for _, a in { -82, -62, -41, -20, 0, 20, 41, 62, 82 } do
+			local r = math.rad(a)
+			blob(head, { Size = UDim2.fromScale(0.27, 0.075), AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5 + R * math.sin(r), 0.5 - R * math.cos(r)), Rotation = a, ZIndex = z }, UDim.new(0.5, 0))
 		end
 	end
 	if has.glasses then
@@ -534,6 +663,15 @@ end
 ------------------------------------------------------------------------
 -- thread
 ------------------------------------------------------------------------
+-- Move an existing thread line so it runs from a to b (stage px).
+function UI.placeThread(line, a, b, width)
+	local d = b - a
+	local mid = (a + b) / 2
+	line.Size = UDim2.fromOffset(d.Magnitude, width or line.Size.Y.Offset)
+	line.Position = UDim2.fromOffset(mid.X, mid.Y)
+	line.Rotation = math.deg(math.atan2(d.Y, d.X))
+end
+
 function UI.thread(parent, a, b, o)
 	o = o or {}
 	local d = b - a
@@ -655,6 +793,13 @@ function UI.flow(parent, parts, o)
 		end
 		if part then
 			table.insert(buttons, { part = part, button = b })
+			if o.onPart and o.hitPad ~= false then
+				-- phrases sit one layer up, so their larger tap area wins over plain words
+				b.ZIndex = z + 1
+				UI.hitPad(b, math.max(lineH + 8, UI.MIN_TAP), 0, function()
+					o.onPart(part, b)
+				end)
+			end
 		end
 		return b
 	end
